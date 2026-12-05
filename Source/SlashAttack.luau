@@ -35,28 +35,32 @@ Module.Utilities = (function()
         local Name = debug.info(Function, 'n')
 
         for Key, Entry in Sources do
-            if _ENV[Key] then continue end
+            if _ENV[ Key ] then continue end
             if Name == Entry.Name and Source:find(Entry.Source, 1, true) then
-                _ENV[Key] = Function
+                _ENV[ Key ] = Function
             end
         end
     end
 
-    task.defer(function()
+    function Sources:Retry()
+        GameContext = filtergc('table', {
+            Keys = { 'Prefix', 'Invoked', 'Loadout', 'Cache', 'Modules' }
+        }, true)
+        
         for _, Function in getgc(true) do
             Validate(Function)
         end
-    end)
+    end
+    
+    return Sources
 end)()
 
-_ENV.GAME_CONTEXT = GameContext
 _ENV.SLASH_ATTACK = function()
-    if _ENV.USE_THUNDER_SPEAR then return end
-    if not _ENV.NVL_BLADE_CHECK then return end
-    if not _ENV.NVL_RELOAD then return end
-    if not _ENV.NVL_SHIFT then return end
-    if not _ENV.NVL_SLASH then return end
-    if not _ENV.NVL_ODMG then return end
+    if not _ENV.NVL_BLADE_CHECK then return Module.Utilities:Retry() end
+    if not _ENV.NVL_RELOAD then return Module.Utilities:Retry() end
+    if not _ENV.NVL_SHIFT then return Module.Utilities:Retry() end
+    if not _ENV.NVL_SLASH then return Module.Utilities:Retry() end
+    if not _ENV.NVL_ODMG then return Module.Utilities:Retry() end
 
     local Character = Player.Character
     if not Character then return end
@@ -119,12 +123,19 @@ _ENV.SLASH_ATTACK = function()
 
         for _, Nape in Targets do
             GameContext:Send('Hitboxes', 'Register', Nape, math.random(700, 900))
-        end
-        
+        end;task.wait(0.2)
+
         GameContext:Send('Attacks', 'Slash', true) 
     end
 end
 
-while task.wait(1) do pcall(_ENV.SLASH_ATTACK) end
+while task.wait(1) do
+    if not GameContext then
+        Module.Utilities:Retry()
+        task.wait(1) continue;
+    end
+    
+    pcall(_ENV.SLASH_ATTACK)
+end
     ]=]
 end)())
